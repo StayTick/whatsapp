@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>WhatsApp StayTick</title>
+<style>
+  :root { --bg:#f3f1ec; --panel:#fff; --line:#e4e0d6; --ink:#1d2327; --soft:#6b7378; --accent:#0f5c4d; --accent-ink:#fff;
+    --in:#fff; --ai:#dff3ea; --team:#dbe8fb; --note:#fff4cc; --warn:#b3421a; --badge:#0f5c4d; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:8px; padding:7px 12px; }
+  button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, textarea { font:inherit; border:1px solid var(--line); border-radius:8px; padding:9px 11px; width:100%; background:#fff; color:var(--ink); }
+  .hide { display:none !important; }
+
+  /* login */
+  #login { max-width:360px; margin:12vh auto 0; padding:26px; background:var(--panel); border:1px solid var(--line); border-radius:14px; }
+  #login h1 { font-size:20px; margin:0 0 4px; }
+  #login p { color:var(--soft); margin:0 0 16px; }
+  #login label { display:block; font-size:13px; color:var(--soft); margin:12px 0 4px; }
+  #login .row { display:flex; gap:8px; margin-top:16px; }
+  #login .row button { flex:1; }
+  #login a { color:var(--accent); font-size:13px; }
+  #loginMsg { margin-top:12px; font-size:14px; min-height:20px; }
+
+  /* app */
+  #app { display:flex; height:100dvh; }
+  #side { width:360px; max-width:100%; border-right:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; }
+  #top { padding:12px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  #top b { flex:1; font-size:16px; }
+  #sara { font-size:13px; padding:5px 10px; border-radius:999px; }
+  #sara.on { background:var(--ai); border-color:#b9dfcd; }
+  #sara.off { background:#fbe3da; border-color:#efc3b3; color:var(--warn); }
+  #tabs { display:flex; gap:6px; padding:8px 14px; border-bottom:1px solid var(--line); }
+  #tabs button { padding:4px 10px; font-size:13px; border-radius:999px; }
+  #tabs button.sel { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #search { margin:8px 14px; width:auto; }
+  #list { flex:1; overflow:auto; }
+  .chat { padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer; display:grid; grid-template-columns:1fr auto; gap:2px 8px; }
+  .chat:hover { background:#faf8f3; }
+  .chat.sel { background:#eef4f1; }
+  .chat .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat .time { font-size:12px; color:var(--soft); }
+  .chat .snip { color:var(--soft); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chat .marks { display:flex; gap:5px; align-items:center; }
+  .badge { background:var(--badge); color:#fff; border-radius:999px; font-size:12px; min-width:20px; text-align:center; padding:1px 6px; }
+  .tag { font-size:11px; border-radius:5px; padding:1px 6px; border:1px solid; }
+  .tag.case { color:var(--warn); border-color:#efc3b3; background:#fdf1ec; }
+  .tag.team { color:#1f4f96; border-color:#bcd0ef; background:#eef4fd; }
+  .tag.off { color:var(--soft); border-color:var(--line); }
+  #empty { padding:30px 16px; color:var(--soft); text-align:center; }
+  #foot { padding:8px 14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--soft); display:flex; gap:8px; align-items:center; }
+  #foot span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #foot button { padding:3px 8px; font-size:12.5px; }
+
+  #main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #none { margin:auto; color:var(--soft); }
+  #head { padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #back { display:none; }
+  #who { flex:1; min-width:150px; }
+  #who b { display:block; }
+  #who small { color:var(--soft); }
+  #head button { font-size:13px; padding:5px 10px; }
+  #state { padding:7px 14px; font-size:13px; background:#eef4fd; color:#1f4f96; border-bottom:1px solid #d5e1f5; }
+  #state.case { background:#fdf1ec; color:var(--warn); border-color:#efc3b3; }
+  #msgs { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:6px; }
+  .day { align-self:center; font-size:12px; color:var(--soft); background:#e9e5db; padding:2px 10px; border-radius:999px; margin:8px 0 4px; }
+  .m { max-width:min(78%, 620px); padding:7px 10px 5px; border-radius:10px; white-space:pre-wrap; overflow-wrap:anywhere; box-shadow:0 1px 0 rgba(0,0,0,.06); }
+  .m.in { align-self:flex-start; background:var(--in); }
+  .m.ai { align-self:flex-end; background:var(--ai); }
+  .m.team { align-self:flex-end; background:var(--team); }
+  .m.note { align-self:center; background:var(--note); font-size:13.5px; max-width:min(90%, 640px); }
+  .m.fail { outline:1px solid #e3a58f; }
+  .m .meta { display:block; font-size:11px; color:var(--soft); margin-top:3px; text-align:right; }
+  .m .lab { display:block; font-size:11.5px; font-weight:600; color:var(--accent); margin-bottom:1px; }
+  .m.team .lab { color:#1f4f96; }
+  .m.note .lab { color:#7a5a00; }
+  #box { padding:10px 14px; background:var(--panel); border-top:1px solid var(--line); display:flex; gap:8px; align-items:flex-end; }
+  #text { resize:none; max-height:140px; }
+  #hint { padding:0 14px 8px; background:var(--panel); font-size:12px; color:var(--soft); }
+  #demo { position:fixed; right:10px; bottom:10px; background:#7a5a00; color:#fff; font-size:12px; padding:3px 9px; border-radius:6px; }
+
+  @media (max-width: 760px) {
+    #side { width:100%; border-right:0; }
+    #main { display:none; }
+    #app.open #side { display:none; }
+    #app.open #main { display:flex; }
+    #back { display:inline-block; }
+    .m { max-width:88%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="hide">
+  <h1>WhatsApp StayTick</h1>
+  <p>Bandeja del equipo. Entra con tu correo.</p>
+  <form id="loginForm">
+    <label for="email">Correo</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="pass">Contraseña</label>
+    <input id="pass" type="password" autocomplete="current-password" minlength="8" required>
+    <div class="row">
+      <button class="primary" type="submit">Entrar</button>
+      <button type="button" id="signup">Crear cuenta</button>
+    </div>
+  </form>
+  <div id="loginMsg"></div>
+  <a href="#" id="forgot">He olvidado la contraseña</a>
+</div>
+
+<div id="app" class="hide">
+  <div id="side">
+    <div id="top">
+      <b>WhatsApp StayTick</b>
+      <button id="sara" title="Enciende o apaga a Sara para todos los chats"></button>
+    </div>
+    <div id="tabs">
+      <button data-f="all" class="sel">Todos</button>
+      <button data-f="unread">Sin leer</button>
+      <button data-f="case">Casos</button>
+    </div>
+    <input id="search" placeholder="Buscar nombre o número">
+    <div id="list"></div>
+    <div id="foot"><span id="me"></span><button id="bell">Activar avisos</button><button id="out">Salir</button></div>
+  </div>
+  <div id="main">
+    <div id="none">Elige una conversación</div>
+    <div id="conv" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div id="head">
+        <button id="back">Volver</button>
+        <div id="who"><b id="whoName"></b><small id="whoPhone"></small></div>
+        <button id="bCase">Caso resuelto</button>
+        <button id="bSara">Devolver a Sara</button>
+        <button id="bOff"></button>
+        <button id="bBlock"></button>
+      </div>
+      <div id="state" class="hide"></div>
+      <div id="msgs"></div>
+      <div id="box">
+        <textarea id="text" rows="1" placeholder="Escribe una respuesta"></textarea>
+        <button class="primary" id="send">Enviar</button>
+      </div>
+      <div id="hint"></div>
+    </div>
+  </div>
+</div>
+<div id="demo" class="hide">DEMO: datos de ejemplo, no se envía nada</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Project address and public key (the public key is meant to be in the page; access is decided by the login and wa_team).
+const SB_URL = 'https://pqjrsginondoqtxdvidc.supabase.co';
+const SB_KEY = 'sb_publishable_HZsmYknlE8RI87FnYY0D2Q_loctGrcR';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const digits = (s) => String(s ?? '').replace(/\D/g, '');
+
+// ---------- data ----------
+let sb = null, session = null;
+const live = {
+  async inbox() { const { data, error } = await sb.rpc('wa_inbox'); if (error) throw error; return data; },
+  async messages(phone) {
+    const { data, error } = await sb.from('wa_messages')
+      .select('id,direction,kind,body,status,error,created_at,by:payload->>by').eq('phone', phone)
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(400);
+    if (error) throw error; return data.reverse();
+  },
+  async chatSet(phone, patch) { const { error } = await sb.from('wa_chats').upsert({ phone, ...patch }); if (error) throw error; },
+  async settings() { const { data, error } = await sb.from('wa_settings').select('key,value'); if (error) throw error; return Object.fromEntries(data.map((r) => [r.key, r.value])); },
+  async setSetting(key, value) { const { error } = await sb.from('wa_settings').update({ value }).eq('key', key); if (error) throw error; },
+  async send(phone, text) {
+    const r = await fetch(SB_URL + '/functions/v1/whatsapp-reply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ phone, text }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'send_failed');
+    return j;
+  },
+};
+
+// Demo data: same shapes as the real tables, kept in memory.
+const demo = (() => {
+  const now = Date.now(), ago = (min) => new Date(now - min * 60000).toISOString();
+  let id = 1;
+  const M = [], C = {}, S = { ai_enabled: 'true', blocked: '' };
+  const add = (phone, name, direction, kind, body, min, extra = {}) => M.push({ id: id++, phone, contact_name: name, direction, kind, body, status: direction === 'in' ? 'received' : 'sent', created_at: ago(min), ...extra });
+  add('+34600111222', 'Viajes Altamira', 'in', null, 'Hola, somos una agencia de Valencia. ¿Qué es Trekko?', 190);
+  add('+34600111222', 'Viajes Altamira', 'out', 'ai', 'Hola, soy Sara, la asistente virtual del equipo.\n\nTrekko es un banco de camas para agencias: una sola búsqueda compara 13 proveedores, con tarifas netas y confirmación inmediata.\n\nEl alta es gratis en trekko.co/signup. ¿Te cuento cómo funciona el pago?', 189);
+  add('+34600111222', 'Viajes Altamira', 'in', null, '¿Qué comisión dais?', 12);
+  add('+34600111222', 'Viajes Altamira', 'out', 'note', '[agency_lead] [trekko] Viajes Altamira (Valencia) pregunta por la comisión. Falta contacto y correo.', 11);
+  add('+34600111222', 'Viajes Altamira', 'out', 'ai', 'La comisión depende del volumen y la ajusta el equipo contigo tras el alta. Les he pasado tu consulta y te escriben por aquí.\n\n¿Me dices tu nombre y un correo de contacto?', 11);
+  add('+447700900123', 'James Holt', 'in', null, 'Hi, I have a booking in Rome next week and never got my voucher', 55);
+  add('+447700900123', 'James Holt', 'out', 'ai', 'Hi James, I\'m Sara, the team\'s virtual assistant.\n\nI can\'t see bookings myself, so I\'ll pass this to the team. Could you send me the booking reference, lead guest name, hotel and dates?', 54);
+  add('+447700900123', 'James Holt', 'in', null, 'REF 88213, James Holt, Hotel Artemide, 9 to 12 Dec', 50);
+  add('+447700900123', 'James Holt', 'out', 'note', '[booking] [staytick] James Holt, ref 88213, Hotel Artemide Roma, 9-12 dic. No ha recibido el bono.', 49);
+  add('+447700900123', 'James Holt', 'out', 'ai', 'Thank you. The team has everything and will reply here as soon as possible.', 49);
+  add('+447700900123', 'James Holt', 'out', 'human', 'Hi James, this is Laura from StayTick. Your voucher is attached to the email we just sent.', 20, { by: 'Laura' });
+  add('+97455512345', 'أحمد', 'in', null, 'السلام عليكم، عندنا وكالة سفر في الدوحة ونريد حساب', 3);
+  add('+97455512345', 'أحمد', 'out', 'ai', 'وعليكم السلام، أنا سارة، المساعدة الافتراضية للفريق.\n\nالتسجيل مجاني على trekko.co/signup ويعمل الحساب فورًا.', 2);
+  add('+34611222333', 'Marta', 'in', null, 'Estoy en el hotel y no tienen mi reserva. Necesito ayuda ya', 1);
+  add('+34611222333', 'Marta', 'out', 'note', '[urgent] [staytick] Marta está en el hotel y no encuentran su reserva. Pedidos referencia y nombre del hotel.', 1);
+  add('+34611222333', 'Marta', 'out', 'ai', 'Marta, soy Sara, la asistente virtual. Aviso ahora mismo al equipo como urgente.\n\n¿Me dices el hotel y la referencia de la reserva?', 0);
+  C['+34600111222'] = { read_at: ago(60) }; C['+447700900123'] = { read_at: ago(10) };
+  const t = (s) => new Date(s || 0).getTime();
+  return {
+    async inbox() {
+      const by = {}; for (const m of M) (by[m.phone] ??= []).push(m);
+      return Object.entries(by).map(([phone, ms]) => {
+        const c = C[phone] || {}, vis = ms.filter((m) => m.kind !== 'note' || m.status === 'sent'), l = vis[vis.length - 1];
+        const mx = (f) => ms.filter(f).reduce((a, m) => Math.max(a, t(m.created_at)), 0);
+        const team = mx((m) => m.kind === 'human' || m.kind === 'app'), note = mx((m) => m.kind === 'note');
+        return { phone, contact_name: ms.find((m) => m.contact_name)?.contact_name, last_body: l.body, last_kind: l.kind, last_direction: l.direction,
+          last_at: l.created_at, last_in_at: new Date(mx((m) => m.direction === 'in')).toISOString(),
+          unread: ms.filter((m) => m.direction === 'in' && t(m.created_at) > t(c.read_at)).length, pending: note > t(c.done_at),
+          team_until: team > t(c.ai_resume_at) && team > Date.now() - 12 * 3600000 ? new Date(team + 12 * 3600000).toISOString() : null, ai_off: !!c.ai_off };
+      }).sort((a, b) => t(b.last_at) - t(a.last_at));
+    },
+    async messages(phone) { return M.filter((m) => m.phone === phone); },
+    async chatSet(phone, patch) { C[phone] = { ...(C[phone] || {}), ...patch }; },
+    async settings() { return { ...S }; },
+    async setSetting(k, v) { S[k] = v; },
+    async send(phone, text) { M.push({ id: id++, phone, direction: 'out', kind: 'human', body: text, status: 'dry', created_at: new Date().toISOString(), by: 'Tú' }); return { ok: true }; },
+  };
+})();
+const api = DEMO ? demo : live;
+
+// ---------- state ----------
+let chats = [], current = null, msgs = [], settings = {}, filter = 'all', seen = null, timer = null, busy = false;
+
+const fmtTime = (s) => new Date(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const fmtDay = (s) => {
+  const d = new Date(s), today = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === today.toDateString()) return 'Hoy';
+  if (d.toDateString() === y.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+};
+const listTime = (s) => (fmtDay(s) === 'Hoy' ? fmtTime(s) : fmtDay(s));
+const blocked = () => String(settings.blocked || '').split(',').map(digits).filter(Boolean);
+const NOTE = { booking: 'Reserva', quote: 'Presupuesto', agency_lead: 'Agencia nueva', money: 'Pagos', complaint: 'Queja', urgent: 'URGENTE', opt_out: 'Baja', other: 'Necesita una persona' };
+
+function renderList() {
+  const q = $('search').value.trim().toLowerCase();
+  const rows = chats.filter((c) => (filter === 'unread' ? c.unread > 0 : filter === 'case' ? c.pending : true)
+    && (!q || (c.contact_name || '').toLowerCase().includes(q) || c.phone.includes(q.replace(/\s/g, ''))));
+  $('list').innerHTML = rows.length ? rows.map((c) => {
+    const who = c.last_direction === 'in' ? '' : c.last_kind === 'ai' || c.last_kind === 'boss' ? 'Sara: ' : c.last_kind === 'note' ? 'Nota: ' : 'Equipo: ';
+    return `<div class="chat${current === c.phone ? ' sel' : ''}" data-p="${esc(c.phone)}">
+      <div class="name" dir="auto">${esc(c.contact_name || c.phone)}</div><div class="time">${esc(listTime(c.last_at))}</div>
+      <div class="snip" dir="auto">${esc(who + (c.last_body || '').replace(/\s+/g, ' ').slice(0, 90))}</div>
+      <div class="marks">${c.pending ? '<span class="tag case">Caso</span>' : ''}${c.team_until ? '<span class="tag team">Equipo</span>' : ''}${c.ai_off ? '<span class="tag off">Sara off</span>' : ''}${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div>
+    </div>`;
+  }).join('') : '<div id="empty">No hay conversaciones</div>';
+  const n = chats.reduce((a, c) => a + (c.unread || 0), 0);
+  document.title = (n ? `(${n}) ` : '') + 'WhatsApp StayTick';
+  const on = String(settings.ai_enabled).toLowerCase() === 'true';
+  $('sara').className = on ? 'on' : 'off';
+  $('sara').textContent = on ? 'Sara encendida' : 'Sara apagada';
+}
+
+function renderConv() {
+  const c = chats.find((x) => x.phone === current);
+  $('none').classList.toggle('hide', !!c); $('conv').classList.toggle('hide', !c);
+  if (!c) return;
+  $('whoName').textContent = c.contact_name || c.phone; $('whoPhone').textContent = c.phone;
+  $('bCase').classList.toggle('hide', !c.pending);
+  $('bSara').classList.toggle('hide', !c.team_until);
+  $('bOff').textContent = c.ai_off ? 'Activar a Sara aquí' : 'Pausar a Sara aquí';
+  const isBlocked = blocked().includes(digits(c.phone));
+  $('bBlock').textContent = isBlocked ? 'Desbloquear' : 'Bloquear';
+  const st = [];
+  if (c.pending) st.push('Hay un caso abierto para el equipo.');
+  if (isBlocked) st.push('Número bloqueado: Sara no le contesta.');
+  else if (c.ai_off) st.push('Sara está pausada en este chat.');
+  else if (c.team_until) st.push(`El equipo lleva este chat. Sara vuelve a contestar a las ${fmtTime(c.team_until)} (${fmtDay(c.team_until).toLowerCase()}).`);
+  $('state').textContent = st.join(' '); $('state').classList.toggle('hide', !st.length); $('state').classList.toggle('case', !!c.pending);
+
+  const box = $('msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let day = '', html = '';
+  for (const m of msgs) {
+    if (m.kind === 'note' && m.status !== 'sent') {
+      html += `<div class="m note fail"><span class="lab">Aviso técnico</span>Sara no pudo contestar (${esc(m.body)}${m.error ? ': ' + esc(m.error) : ''})<span class="meta">${fmtTime(m.created_at)}</span></div>`;
+      continue;
+    }
+    const d = fmtDay(m.created_at);
+    if (d !== day) { day = d; html += `<div class="day">${esc(d)}</div>`; }
+    let cls = 'in', lab = '', body = m.body || '';
+    if (m.kind === 'note') {
+      cls = 'note';
+      const tags = [...body.matchAll(/^\s*\[([a-z_]+)\]/g)], r = body.match(/^\[([a-z_]+)\]\s*(?:\[([a-z]+)\])?\s*/);
+      lab = 'Nota para el equipo' + (r ? ': ' + (NOTE[r[1]] || r[1]) + (r[2] && r[2] !== 'unknown' ? ' · ' + (r[2] === 'trekko' ? 'Trekko' : 'StayTick') : '') : '');
+      if (r) body = body.slice(r[0].length);
+    } else if (m.direction === 'out') {
+      cls = m.kind === 'ai' || m.kind === 'boss' ? 'ai' : 'team';
+      lab = m.kind === 'ai' ? 'Sara' : m.kind === 'boss' ? 'Sara (a un administrador)' : m.kind === 'app' ? 'Equipo (app del móvil)' : 'Equipo' + (m.by ? ' · ' + m.by : '');
+    }
+    const stt = m.direction === 'out' && m.kind !== 'note'
+      ? ({ dry: 'prueba, no enviado', sent: 'enviado', delivered: 'entregado', read: 'leído', failed: 'NO ENVIADO' }[m.status] || '') : '';
+    html += `<div class="m ${cls}${m.status === 'failed' ? ' fail' : ''}" dir="auto">${lab ? `<span class="lab">${esc(lab)}</span>` : ''}${esc(body)}<span class="meta">${fmtTime(m.created_at)}${stt ? ' · ' + stt : ''}${m.status === 'failed' && m.error ? ' · ' + esc(m.error) : ''}</span></div>`;
+  }
+  box.innerHTML = html || '<div class="day">Sin mensajes</div>';
+  if (atEnd || box.dataset.p !== current) box.scrollTop = box.scrollHeight;
+  box.dataset.p = current;
+
+  const open = c.last_in_at && Date.now() - new Date(c.last_in_at).getTime() < 24 * 3600000;
+  $('text').disabled = !open; $('send').disabled = !open || busy;
+  $('hint').textContent = open
+    ? 'Si contestas tú, Sara se calla 12 horas en este chat. Intro envía, Mayús+Intro salta de línea.'
+    : 'Han pasado más de 24 horas desde su último mensaje: WhatsApp no deja escribirle hasta que vuelva a escribir.';
+}
+
+// ---------- alerts ----------
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.15, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .35); o.start(); o.stop(a.currentTime + .35);
+  } catch (_) {}
+}
+function alertNew(c, isCase) {
+  beep();
+  if (window.Notification && Notification.permission === 'granted' && (document.hidden || current !== c.phone)) {
+    const n = new Notification((isCase ? 'Caso: ' : '') + (c.contact_name || c.phone), { body: (c.last_body || '').slice(0, 140), tag: c.phone });
+    n.onclick = () => { window.focus(); openChat(c.phone); n.close(); };
+  }
+}
+function bellState() {
+  const b = $('bell');
+  if (!window.Notification) return b.classList.add('hide');
+  b.classList.toggle('hide', Notification.permission === 'granted');
+  if (Notification.permission === 'denied') { b.textContent = 'Avisos bloqueados'; b.disabled = true; }
+}
+
+// ---------- loop ----------
+async function refresh() {
+  try {
+    const [list, set] = await Promise.all([api.inbox(), api.settings()]);
+    settings = set;
+    if (seen) for (const c of list) {
+      const key = (c.last_in_at || '') + '|' + (c.pending ? 1 : 0), old = seen[c.phone];
+      if (old !== undefined && old !== key && c.unread > 0) alertNew(c, c.pending && !old.endsWith('|1'));
+      else if (old === undefined && c.unread > 0) alertNew(c, c.pending);
+    }
+    seen = Object.fromEntries(list.map((c) => [c.phone, (c.last_in_at || '') + '|' + (c.pending ? 1 : 0)]));
+    chats = list;
+    if (current) {
+      msgs = await api.messages(current);
+      const c = chats.find((x) => x.phone === current);
+      if (c && c.unread && !document.hidden) { await api.chatSet(current, { read_at: new Date().toISOString() }); c.unread = 0; }
+    }
+    renderList(); renderConv();
+  } catch (e) { console.error(e); }
+}
+async function openChat(phone) {
+  current = phone; msgs = [];
+  $('app').classList.add('open');
+  renderList(); await refresh(); $('text').focus();
+}
+const act = async (fn) => { try { await fn(); await refresh(); } catch (e) { alert('No se pudo guardar: ' + (e.message || e)); } };
+
+$('list').onclick = (e) => { const el = e.target.closest('.chat'); if (el) openChat(el.dataset.p); };
+$('tabs').onclick = (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; [...$('tabs').children].forEach((b) => b.classList.toggle('sel', b.dataset.f === f)); renderList(); };
+$('search').oninput = renderList;
+$('back').onclick = () => { current = null; $('app').classList.remove('open'); renderList(); renderConv(); };
+$('bCase').onclick = () => act(() => api.chatSet(current, { done_at: new Date().toISOString() }));
+$('bSara').onclick = () => act(() => api.chatSet(current, { ai_resume_at: new Date().toISOString() }));
+$('bOff').onclick = () => { const c = chats.find((x) => x.phone === current); act(() => api.chatSet(current, { ai_off: !c.ai_off })); };
+$('bBlock').onclick = () => {
+  const d = digits(current), list = blocked(), has = list.includes(d);
+  if (!has && !confirm('¿Bloquear este número? Sara dejará de contestarle.')) return;
+  act(() => api.setSetting('blocked', (has ? list.filter((x) => x !== d) : [...list, d]).map((x) => '+' + x).join(', ')));
+};
+$('sara').onclick = () => {
+  const on = String(settings.ai_enabled).toLowerCase() === 'true';
+  if (!confirm(on ? '¿Apagar a Sara en todos los chats?' : '¿Encender a Sara en todos los chats?')) return;
+  act(() => api.setSetting('ai_enabled', on ? 'false' : 'true'));
+};
+$('bell').onclick = async () => { await Notification.requestPermission(); bellState(); };
+async function send() {
+  const text = $('text').value.trim(); if (!text || busy || !current) return;
+  busy = true; $('send').disabled = true;
+  try { await api.send(current, text); $('text').value = ''; $('text').style.height = ''; }
+  catch (e) {
+    alert(e.message === 'window_closed' ? 'Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja enviar.'
+      : e.message === 'forbidden' ? 'Tu cuenta no tiene permiso para enviar.' : 'No se pudo enviar. Mira el mensaje marcado como NO ENVIADO.');
+  }
+  busy = false; await refresh();
+}
+$('send').onclick = send;
+$('text').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+$('text').oninput = () => { const t = $('text'); t.style.height = ''; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+function start(email) {
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('me').textContent = email; bellState();
+  refresh(); clearInterval(timer); timer = setInterval(refresh, 5000);
+}
+
+// ---------- login ----------
+if (DEMO) { $('demo').classList.remove('hide'); start('demo'); }
+else {
+  sb = supabase.createClient(SB_URL, SB_KEY);
+  const msg = (t, bad) => { $('loginMsg').textContent = t; $('loginMsg').style.color = bad ? 'var(--warn)' : 'var(--accent)'; };
+  const here = location.origin + location.pathname;
+  const enter = async (s) => {
+    session = s;
+    if (!s) { clearInterval(timer); $('app').classList.add('hide'); $('login').classList.remove('hide'); return; }
+    const { data, error } = await sb.rpc('wa_is_team');
+    if (error || !data) { $('app').classList.add('hide'); $('login').classList.remove('hide'); msg('Este correo no está en la lista del equipo. Pide a Nabil que lo añada.', true); return; }
+    start(s.user.email);
+  };
+  sb.auth.onAuthStateChange((ev, s) => {
+    if (ev === 'PASSWORD_RECOVERY') {
+      const p = prompt('Escribe tu contraseña nueva (mínimo 8 caracteres)');
+      if (p && p.length >= 8) sb.auth.updateUser({ password: p }).then(({ error }) => alert(error ? 'No se pudo cambiar.' : 'Contraseña cambiada.'));
+    }
+    if (ev === 'TOKEN_REFRESHED') { session = s; return; }
+    if (ev === 'SIGNED_OUT' || ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(() => enter(s), 0);
+  });
+  $('loginForm').onsubmit = async (e) => {
+    e.preventDefault(); msg('');
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+    if (error) msg(/confirm/i.test(error.message) ? 'Confirma primero tu correo con el enlace que te enviamos.' : 'Correo o contraseña incorrectos.', true);
+  };
+  $('signup').onclick = async () => {
+    if (!$('loginForm').reportValidity()) return;
+    const { error } = await sb.auth.signUp({ email: $('email').value.trim(), password: $('pass').value, options: { emailRedirectTo: here } });
+    msg(error ? 'No se pudo crear la cuenta: ' + error.message : 'Te hemos enviado un correo. Ábrelo y pulsa el enlace para confirmar.', !!error);
+  };
+  $('forgot').onclick = async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim(); if (!email) return msg('Escribe tu correo arriba.', true);
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
+    msg(error ? 'No se pudo enviar el correo.' : 'Te hemos enviado un correo para cambiar la contraseña.', !!error);
+  };
+  $('out').onclick = () => sb.auth.signOut();
+}
+if (DEMO) $('out').classList.add('hide');
+</script>
+</body>
+</html>
