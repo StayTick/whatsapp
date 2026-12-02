@@ -98,19 +98,17 @@
 
 <div id="login" class="hide">
   <h1>WhatsApp StayTick</h1>
-  <p>Bandeja del equipo. Entra con tu correo.</p>
+  <p>Bandeja del equipo. Entra con tu nombre y tu PIN.</p>
   <form id="loginForm">
-    <label for="email">Correo</label>
-    <input id="email" type="email" autocomplete="username" required>
-    <label for="pass">Contraseña</label>
-    <input id="pass" type="password" autocomplete="current-password" minlength="8" required>
+    <label for="who2">Nombre</label>
+    <input id="who2" type="text" autocomplete="username" autocapitalize="words" required>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="current-password" required>
     <div class="row">
-      <button class="primary" type="submit">Entrar</button>
-      <button type="button" id="signup">Crear cuenta</button>
+      <button class="primary" type="submit" id="go">Entrar</button>
     </div>
   </form>
   <div id="loginMsg"></div>
-  <a href="#" id="forgot">He olvidado la contraseña</a>
 </div>
 
 <div id="app" class="hide">
@@ -399,7 +397,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
 function start(email) {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
-  $('me').textContent = email; bellState();
+  $('me').textContent = (email.match(/\+([^@]+)@/) || [0, email])[1]; bellState();
   refresh(); clearInterval(timer); timer = setInterval(refresh, 5000);
 }
 
@@ -408,37 +406,31 @@ if (DEMO) { $('demo').classList.remove('hide'); start('demo'); }
 else {
   sb = supabase.createClient(SB_URL, SB_KEY);
   const msg = (t, bad) => { $('loginMsg').textContent = t; $('loginMsg').style.color = bad ? 'var(--warn)' : 'var(--accent)'; };
-  const here = location.origin + location.pathname;
   const enter = async (s) => {
     session = s;
     if (!s) { clearInterval(timer); $('app').classList.add('hide'); $('login').classList.remove('hide'); return; }
     const { data, error } = await sb.rpc('wa_is_team');
-    if (error || !data) { $('app').classList.add('hide'); $('login').classList.remove('hide'); msg('Este correo no está en la lista del equipo. Pide a Nabil que lo añada.', true); return; }
+    if (error || !data) { $('app').classList.add('hide'); $('login').classList.remove('hide'); msg('Esta cuenta no está en la lista del equipo.', true); return; }
     start(s.user.email);
   };
   sb.auth.onAuthStateChange((ev, s) => {
-    if (ev === 'PASSWORD_RECOVERY') {
-      const p = prompt('Escribe tu contraseña nueva (mínimo 8 caracteres)');
-      if (p && p.length >= 8) sb.auth.updateUser({ password: p }).then(({ error }) => alert(error ? 'No se pudo cambiar.' : 'Contraseña cambiada.'));
-    }
     if (ev === 'TOKEN_REFRESHED') { session = s; return; }
     if (ev === 'SIGNED_OUT' || ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(() => enter(s), 0);
   });
   $('loginForm').onsubmit = async (e) => {
-    e.preventDefault(); msg('');
-    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
-    if (error) msg(/confirm/i.test(error.message) ? 'Confirma primero tu correo con el enlace que te enviamos.' : 'Correo o contraseña incorrectos.', true);
-  };
-  $('signup').onclick = async () => {
-    if (!$('loginForm').reportValidity()) return;
-    const { error } = await sb.auth.signUp({ email: $('email').value.trim(), password: $('pass').value, options: { emailRedirectTo: here } });
-    msg(error ? 'No se pudo crear la cuenta: ' + error.message : 'Te hemos enviado un correo. Ábrelo y pulsa el enlace para confirmar.', !!error);
-  };
-  $('forgot').onclick = async (e) => {
-    e.preventDefault();
-    const email = $('email').value.trim(); if (!email) return msg('Escribe tu correo arriba.', true);
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
-    msg(error ? 'No se pudo enviar el correo.' : 'Te hemos enviado un correo para cambiar la contraseña.', !!error);
+    e.preventDefault(); msg(''); $('go').disabled = true;
+    try {
+      const r = await fetch(SB_URL + '/functions/v1/inbox-login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+        body: JSON.stringify({ name: $('who2').value.trim(), pin: $('pin').value.trim() }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j.token_hash) {
+        const { error } = await sb.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
+        if (error) msg('No se pudo entrar. Prueba otra vez.', true); else $('pin').value = '';
+      } else msg(j.error === 'locked' ? 'Demasiados intentos. Espera 15 minutos.' : j.error === 'wrong' || j.error === 'bad_request' ? 'Nombre o PIN incorrecto.' : 'No se pudo entrar. Prueba otra vez.', true);
+    } catch (_) { msg('Sin conexión. Prueba otra vez.', true); }
+    $('go').disabled = false;
   };
   $('out').onclick = () => sb.auth.signOut();
 }
